@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Happy Birthday</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: black;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+    color: #ffb6c1;
+  }
+
+  canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+  }
+
+  .overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    color: #ffb6c1;
+    font-weight: bold;
+    opacity: 0;
+    transition: opacity 0.5s ease-in-out;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  #text, #doaa, #countdown {
+    font-size: 80px;
+    text-shadow: 0 0 8px #ffb6c1;
+  }
+
+  #message {
+    font-size: 28px;
+    font-weight: normal;
+    line-height: 1.5;
+    max-width: 80%;
+    text-shadow: 0 0 4px #ffb6c1;
+  }
+
+  #rotateNotice {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.9);
+    color: white;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    z-index: 9999;
+    text-align: center;
+    font-size: 24px;
+  }
+
+  #rotateNotice .arrow {
+    font-size: 60px;
+    margin-top: 20px;
+    animation: rotateArrow 1.5s infinite linear;
+  }
+
+  @keyframes rotateArrow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<div id="countdown" class="overlay"></div>
+<div id="text" class="overlay"></div>
+<div id="doaa" class="overlay">DOAA</div>
+<div id="message" class="overlay"></div>
+
+<div id="rotateNotice">
+  <div>رجاءً قم بتدوير جهازك للوضع الأفقي</div>
+  <div class="arrow">⟳</div>
+</div>
+
+<script>
+// ===== Matrix Effect =====
+const canvas = document.getElementById("matrix");
+const ctx = canvas.getContext("2d");
+let fontSize = 16;
+let columns, drops;
+
+function initMatrix() {
+  canvas.height = window.innerHeight;
+  canvas.width = window.innerWidth;
+  columns = Math.floor(canvas.width / fontSize);
+  drops = Array(columns).fill(1);
+}
+initMatrix();
+window.addEventListener("resize", initMatrix);
+
+const letters = "DOAA";
+
+function drawMatrix() {
+  ctx.fillStyle = "rgba(0,0,0,0.05)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#ff1493";
+  ctx.font = fontSize + "px monospace";
+
+  for(let i=0; i<drops.length; i++){
+    const text = letters[Math.floor(Math.random()*letters.length)];
+    ctx.fillText(text, i*fontSize, drops[i]*fontSize);
+    drops[i] = (drops[i]*fontSize > canvas.height && Math.random() > 0.975) ? 0 : drops[i]+1; 
+  }
+  requestAnimationFrame(drawMatrix);
+}
+drawMatrix();
+
+// ===== Elements =====
+const countdownDiv = document.getElementById('countdown');
+const textDiv = document.getElementById('text');
+const doaaDiv = document.getElementById('doaa');
+const messageDiv = document.getElementById('message');
+const rotateNotice = document.getElementById('rotateNotice');
+
+let started = false;
+let countdown = 3;
+let currentTimeouts = [];
+let confettiInterval = null;
+
+// ===== Confetti + Emoji =====
+function showConfettiEmoji() {
+  if(!started) return;
+  const confettiDiv = document.createElement("div");
+  confettiDiv.style.position = "absolute";
+  confettiDiv.style.top = 0;
+  confettiDiv.style.left = 0;
+  confettiDiv.style.width = "100%";
+  confettiDiv.style.height = "100%";
+  confettiDiv.style.pointerEvents = "none";
+  confettiDiv.style.overflow = "hidden";
+  confettiDiv.style.zIndex = 5;
+  document.body.appendChild(confettiDiv);
+
+  const emojis = ["🎉","🥳"];
+  const confettis = [];
+
+  for(let i=0;i<150;i++){
+    const span = document.createElement("span");
+    span.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    span.style.position = "absolute";
+    span.style.left = Math.random()*window.innerWidth+"px";
+    span.style.top = Math.random()*window.innerHeight+"px";
+    span.style.fontSize = (20+Math.random()*40)+"px";
+    span.style.opacity = 1;
+    confettiDiv.appendChild(span);
+
+    const speedX = (Math.random()-0.5)*10; 
+    const speedY = -5 + Math.random()*10; 
+    confettis.push({el: span, x: parseFloat(span.style.left), y: parseFloat(span.style.top), speedX, speedY});
+  }
+
+  confettiInterval = setInterval(()=>{
+    if(!started) return;
+    confettis.forEach(c=>{
+      c.x += c.speedX;
+      c.y += c.speedY;
+      c.el.style.left = c.x + "px";
+      c.el.style.top = c.y + "px";
+      c.el.style.opacity -= 0.03;
+    });
+  }, 30);
+
+  currentTimeouts.push(setTimeout(()=>{
+    if(!started) return;
+    clearInterval(confettiInterval);
+    confettis.forEach(c=> confettiDiv.removeChild(c.el));
+    document.body.removeChild(confettiDiv);
+    confettiInterval = null;
+  }, 5000));
+}
+
+// ===== Reset All =====
+function resetAll() {
+  countdownDiv.style.opacity = 0;
+  textDiv.style.opacity = 0;
+  doaaDiv.style.opacity = 0;
+  messageDiv.style.opacity = 0;
+  countdown = 3;
+  started = false;
+
+  currentTimeouts.forEach(t => clearTimeout(t));
+  currentTimeouts = [];
+
+  if(confettiInterval) {
+    clearInterval(confettiInterval);
+    confettiInterval = null;
+  }
+}
+
+// ===== Countdown =====
+function startCountdown() {
+  if(!started) return;
+  countdown = 3;
+  function showNext() {
+    if(!started) return;
+    if(countdown >= 1){
+      countdownDiv.textContent = countdown;
+      countdownDiv.style.opacity = 1;
+      currentTimeouts.push(setTimeout(()=>{
+        countdownDiv.style.opacity = 0;
+        countdown--;
+        currentTimeouts.push(setTimeout(showNext, 1000));
+      }, 1000));
+    } else {
+      showConfettiEmoji();
+      currentTimeouts.push(setTimeout(showEmojisSequence, 600));
+    }
+  }
+  showNext();
+}
+
+// ===== Emojis & Text Sequence =====
+function showEmojisSequence() {
+  if(!started) return;
+  const sequence = ["HAPPY", "BIRTHDAY", "DOAA"];
+  let index = 0;
+
+  function showNext() {
+    if(!started) return;
+    if(index >= sequence.length){
+      showMessage("في يوم ميلادك، أتمنى أن تصلك اللحظات التي تملأ قلبك بالفرح، وأن تكون كل أيامك بركة وسعادة لا تنتهي. كل عام وأنتِ ضوء يضيء من حولك، ومصدر فرح لا يُنسى");
+      return;
+    }
+    const currentDiv = sequence[index]==="DOAA"? doaaDiv : textDiv;
+    currentDiv.textContent = sequence[index];
+    currentDiv.style.opacity = 1;
+
+    currentTimeouts.push(setTimeout(()=>{
+      currentDiv.style.opacity = 0;
+      currentTimeouts.push(setTimeout(()=>{
+        index++;
+        showNext();
+      }, 500));
+    }, 2000));
+  }
+
+  showNext();
+}
+
+// ===== Show Message مباشرة =====
+function showMessage(text) {
+  if(!started) return;
+  messageDiv.textContent = text;
+  messageDiv.style.opacity = 1;
+  messageDiv.style.textShadow = "0 0 4px #ffb6c1";
+}
+
+// ===== Orientation Check =====
+function checkOrientation() {
+  const isPortrait = window.innerHeight > window.innerWidth;
+  rotateNotice.style.display = isPortrait ? "flex" : "none";
+
+  if(!isPortrait && !started){
+    // يبدأ العرض فقط بعد تدوير الجهاز من رأسي إلى أفقي
+    started = true;
+    startCountdown();
+  } else if(isPortrait && started){
+    resetAll(); // لو رجع الرأسي، يرجع الإعداد
+  }
+}
+
+checkOrientation();
+window.addEventListener("resize", checkOrientation);
+window.addEventListener("orientationchange", checkOrientation);
+</script>
+
+</body>
+</html>
